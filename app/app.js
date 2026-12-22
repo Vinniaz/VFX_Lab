@@ -603,7 +603,7 @@ addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id
 
 window.vfxLab = {
   S, open: openEffect, seekTo, play: () => (S.playing = true), pause: () => (S.playing = false),
-  captureSheet, captureFrame, captureThumb, setRefMode, preset, refreshList, applyLook, THREE, scene, camera, controls,
+  captureSheet, captureFrame, captureThumb, setRefMode, preset, refreshList, applyLook, renderNow, THREE, scene, camera, controls,
 };
 
 (async () => {

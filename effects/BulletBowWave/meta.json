@@ -39,5 +39,5 @@
     "notes": "Chốt 2026-12-14. 10 biome bullet là prefab variant: Assets/_Project/Refs/Bullet/BiomeBullets/. Bản HTML chuyển từ v37 ngày 2026-12-21 (mesh + shader port sang GLSL)."
   },
   "created": "2026-12-14",
-  "updated": "2026-12-21"
+  "updated": "2026-12-22"
 }

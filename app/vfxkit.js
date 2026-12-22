@@ -132,12 +132,15 @@ void main(){
   if (uMode < 0.5) {
     mv = modelViewMatrix * vec4(iPos, 1.0); mv.xy += p;
   } else if (uMode < 1.5) {
+    // Stretched billboard like Unity: the length lies along the 3D velocity (foreshortens when it points at the
+    // camera), the width faces the camera around that axis.
     mv = modelViewMatrix * vec4(iPos, 1.0);
-    vec2 d = (modelViewMatrix * vec4(iVel, 0.0)).xy; float l = length(d);
-    vec2 dir = l > 1e-6 ? d / l : vec2(1.0, 0.0);
-    vec2 n = vec2(-dir.y, dir.x);
-    float L = s * uLen + length(iVel) * uSpeedLen;
-    mv.xy += dir * ((c.x - 0.5) * L) + n * (c.y * s);
+    vec3 vv = (modelViewMatrix * vec4(iVel, 0.0)).xyz; float l = length(vv);
+    vec3 dir = l > 1e-6 ? vv / l : vec3(1.0, 0.0, 0.0);
+    vec3 n = cross(dir, normalize(-mv.xyz)); float nl = length(n);
+    n = nl > 1e-4 ? n / nl : vec3(-dir.y, dir.x, 0.0);
+    float L = s * uLen + l * uSpeedLen;
+    mv.xyz += dir * ((c.x - 0.5) * L) + n * (c.y * s);
   } else {
     vec3 ax = uMode < 2.5 ? uAxis : iVel;
     ax = length(ax) > 1e-6 ? normalize(ax) : vec3(0.0, 1.0, 0.0);
