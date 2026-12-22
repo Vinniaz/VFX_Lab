@@ -117,7 +117,7 @@ export function createRange(ctx) {
     if (R.follow && !R.follow.dead) { R.focus.copy(R.follow.kit.root.position); R.deadFor = 0; }
     else if ((R.deadFor += dtReal) > 0.6) R.follow = [...R.bullets].reverse().find(b => !b.dead) || null;
     placeCamera();
-    ctx.env?.glow([...R.bullets.filter(b => !b.dead).slice(-3).map(b => ({ pos: b.kit.root.position, color: b.color, intensity: 8 })),
+    ctx.env?.glow([...R.bullets.filter(b => !b.dead).slice(-1).map(b => ({ pos: b.kit.root.position, color: b.color, intensity: 8 })),
       ...R.shots.slice(-1).map(s => ({ pos: s.kit.root.position, color: s.color, intensity: 10 * Math.max(0, 1 - s.age / 0.4) }))]);
   }
 

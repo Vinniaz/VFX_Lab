@@ -129,3 +129,4 @@ textarea { min-height: 120px; resize: vertical; }
 #rangeBar .num { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
 #rangeBar select { max-width: 200px; }
 #rangeBar .on { background: var(--gold); color: #1b1407; font-weight: 600; }
+#vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%); opacity: 1; }

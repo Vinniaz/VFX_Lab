@@ -18,7 +18,8 @@ làm trong Unity. VFX xong vẫn nằm trong thư viện này. Không dựng sce
 
 ## Môi trường UE5 (mặc định, dùng chung cho cả hai chế độ)
 Sàn caro tối có lưới 1 m (vạch đậm mỗi 10 m), trời gradient, sương xa, nắng có bóng đổ, vignette, và đèn điểm theo màu
-VFX hắt lên sàn (`palette[1]`). Tab Look: Môi trường UE5 / Phẳng, Vignette, Đèn từ VFX lên sàn. Lưu trong `look.env`,
+VFX hắt lên sàn (`palette[1]`). Tab Look: Môi trường UE5 / Phẳng, Vignette, Đèn từ VFX lên sàn, Chất lượng (Tự động hạ độ phân giải
+khi dưới ~45 fps; Cao; Thấp). Vignette là lớp CSS (không tốn GPU); bóng đổ chỉ bật ở ProjectileTest. Lưu trong `look.env`,
 `look.vignette`, `look.glowLight`.
 
 ## Thư mục

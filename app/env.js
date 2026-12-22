@@ -25,10 +25,11 @@ function floorTexture() {
 
 export function createEnv(scene, renderer) {
   const group = new THREE.Group(); group.name = 'UE5Env';
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Shadows only matter in ProjectileTest (gun, dummy); cheap PCF 1024, switched with shadows(on).
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.62, metalness: 0.05 }));
+    new THREE.MeshLambertMaterial({ map: floorTexture() })); // Lambert: far cheaper per pixel than PBR on a floor that fills the screen
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
 
   const sky = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 16), new THREE.ShaderMaterial({
@@ -43,18 +44,19 @@ export function createEnv(scene, renderer) {
   const hemi = new THREE.HemisphereLight(0x9fb2cc, 0x2a2622, 0.7); group.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff1de, 2.2);
   sun.position.set(-18, 30, -12); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
   group.add(sun, sun.target);
 
   // Glow lights: VFX light the floor like emissive particles in UE5. Fixed pool (changing the light count recompiles shaders).
-  const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 9, 2); group.add(l); return l; });
+  const lights = Array.from({ length: 2 }, () => { const l = new THREE.PointLight(0xffffff, 0, 9, 2); group.add(l); return l; });
 
   const fog = new THREE.FogExp2(UE5.fog, 0.016);
   scene.add(group);
 
   return {
     group, floor, sun, lights,
+    shadows(on) { sun.castShadow = on; floor.receiveShadow = on; floor.material.needsUpdate = true; },
     set(on) {
       group.visible = on;
       scene.fog = on ? fog : null;
@@ -67,7 +69,7 @@ export function createEnv(scene, renderer) {
       const f = focus || camera.position;
       sun.target.position.set(f.x, 0, f.z); sun.position.set(f.x - 18, 30, f.z - 12);
     },
-    /** lights: [{pos: Vector3, color: '#hex', intensity}] (up to 4) */
+    /** lights: [{pos: Vector3, color: '#hex', intensity}] (up to 2) */
     glow(list) {
       lights.forEach((l, i) => {
         const g = list[i];

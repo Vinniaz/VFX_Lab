@@ -5,9 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Kit, meshFromJSON } from './vfxkit.js';
-import { createEnv, VignetteShader } from './env.js';
+import { createEnv } from './env.js';
 import { createRange, VIEW_LABEL } from './range.js';
 
 const $ = s => document.querySelector(s);
@@ -24,8 +23,10 @@ const DEF_CAM = { pos: [3.2, 2.0, 4.2], target: [0, 0.8, 0], fov: 40 };
 
 // ---------- renderer ----------
 const glWrap = $('#gl');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// antialias would only apply to the final copy (the scene renders into the composer's targets), so it is off.
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const BASE_DPR = Math.min(devicePixelRatio, 1.5);
+renderer.setPixelRatio(BASE_DPR);
 renderer.toneMapping = THREE.NoToneMapping;
 glWrap.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -36,8 +37,8 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.35, 0.75);
 composer.addPass(bloom);
-const vignette = new ShaderPass(VignetteShader);
-composer.addPass(vignette);
+// Vignette is a CSS overlay (#vignette): one full-screen GPU pass less.
+const vignette = { uniforms: { uAmount: { value: 0 } }, set amount(v) { document.getElementById('vignette').style.opacity = v; } };
 composer.addPass(new OutputPass());
 
 const grid = new THREE.GridHelper(40, 80, 0x4a515e, 0x2a2f38);
@@ -53,6 +54,21 @@ const glowColor = m => m?.palette?.[1] || m?.palette?.[0] || '#ffffff';
 const mannequin = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.0, 6, 16), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.8 }));
 mannequin.position.y = 0.78; mannequin.visible = false; mannequin.castShadow = true; scene.add(mannequin);
 
+// Render scale: 'auto' lowers the resolution while the frame rate is under ~45 fps (weak / integrated GPUs).
+const Q = { mode: localStorage.getItem('vfxlab_quality') || 'auto', scale: 1, acc: 0, n: 0, lastChange: 0 };
+function applyScale() { const pr = BASE_DPR * Q.scale; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
+function autoQuality(dt, now) {
+  if (Q.mode !== 'auto') return;
+  Q.acc += dt; Q.n++;
+  if (Q.acc < 1 || now - Q.lastChange < 1500) return;
+  const fpsNow = Q.n / Q.acc; Q.acc = 0; Q.n = 0;
+  const s = fpsNow < 45 ? Math.max(0.5, Q.scale - 0.15) : fpsNow > 57 ? Math.min(1, Q.scale + 0.1) : Q.scale;
+  if (Math.abs(s - Q.scale) > 0.01) { Q.scale = +s.toFixed(2); Q.lastChange = now; applyScale(); }
+}
+function setQuality(m) {
+  Q.mode = m; localStorage.setItem('vfxlab_quality', m);
+  Q.scale = m === 'low' ? 0.6 : 1; Q.acc = Q.n = 0; applyScale();
+}
 function resize() {
   const w = glWrap.clientWidth, h = glWrap.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h);
@@ -187,7 +203,8 @@ function applyLook(look) {
   const ue5 = S.look.env !== 'flat';
   env.set(ue5); flat.visible = !ue5;
   env.floor.visible = !!S.look.grid;
-  vignette.uniforms.uAmount.value = ue5 ? (S.look.vignette ?? 0.45) : 0;
+  vignette.amount = ue5 ? (S.look.vignette ?? 0.45) / 0.45 : 0;
+  bloom.enabled = S.look.bloom > 0.001; // a pass at strength 0 still costs a full blur chain
   scene.background = ue5 ? null : new THREE.Color(S.look.bg);
   bloom.strength = S.look.bloom; bloom.threshold = S.look.threshold; bloom.radius = S.look.radius;
   grid.visible = !!S.look.grid; mannequin.visible = !!S.look.mannequin && S.mode !== 'range';
@@ -447,6 +464,7 @@ function panelLook(body) {
     <div class="row"><label>Môi trường</label><select id="lkEnv" class="field"><option value="ue5" ${L.env !== 'flat' ? 'selected' : ''}>UE5 (sàn caro, sương, trời)</option><option value="flat" ${L.env === 'flat' ? 'selected' : ''}>Phẳng (màu nền)</option></select><span></span></div>
     <div class="row"><label>Nền (chế độ Phẳng)</label><input type="color" id="lkBg" value="${L.bg}"><span class="muted">${L.bg}</span></div>
     ${sliderRow('Vignette', 'vignette', L.vignette ?? 0.45, 0, 1, 0.01)}
+    <div class="row"><label>Chất lượng</label><select id="lkQ" class="field">${[['auto', 'Tự động (giữ fps)'], ['high', 'Cao (độ phân giải đủ)'], ['low', 'Thấp (60% độ phân giải)']].map(([v, t]) => `<option value="${v}" ${Q.mode === v ? 'selected' : ''}>${t}</option>`).join('')}</select><span></span></div>
     <div class="row"><label>Đèn từ VFX lên sàn</label><input type="checkbox" id="lkGlow" ${L.glowLight !== false ? 'checked' : ''}><span></span></div>
     ${sliderRow('Bloom', 'bloom', L.bloom, 0, 3, 0.05)}
     ${sliderRow('Ngưỡng bloom', 'threshold', L.threshold, 0, 2, 0.01)}
@@ -459,6 +477,7 @@ function panelLook(body) {
   wireSliders(body, (k, v) => { S.look[k] = v; applyLook(S.look); });
   $('#lkBg').oninput = e => { S.look.bg = e.target.value; e.target.nextElementSibling.textContent = e.target.value; applyLook(S.look); };
   $('#lkTm').onchange = e => { S.look.tonemap = e.target.value; applyLook(S.look); };
+  $('#lkQ').onchange = e => setQuality(e.target.value);
   $('#lkEnv').onchange = e => { S.look.env = e.target.value; applyLook(S.look); };
   $('#lkGlow').onchange = e => { S.look.glowLight = e.target.checked; };
   $('#lkGrid').onchange = e => { S.look.grid = e.target.checked; applyLook(S.look); };
@@ -595,6 +614,7 @@ addEventListener('keydown', e => {
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  autoQuality(dt, now);
   if (S.mode === 'range') range.update(dt);
   else if (S.kit && S.playing) {
     const d = dt * S.speed;
@@ -614,7 +634,7 @@ function frame(now) {
   if (S.meta) updateTimeline();
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 0.5) {
-    $('#stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${S.mode === 'range' ? range.particles : (S.kit?.particleCount ?? 0)} hạt`;
+    $('#stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${S.mode === 'range' ? range.particles : (S.kit?.particleCount ?? 0)} hạt${Q.scale < 1 ? ` · ${Math.round(Q.scale * 100)}% res` : ''}`;
     if (S.mode === 'range') updateRangeBar();
     fpsAcc = 0; fpsN = 0;
     if (S.tab === 'layers') document.querySelectorAll('[data-ct]').forEach(el => { const l = S.kit.layers.find(x => x.name === el.dataset.ct); el.textContent = l ? l.count : ''; });
@@ -649,6 +669,7 @@ function setMode(m) {
   const showKit = m !== 'range';
   if (S.kit) { S.kit.root.visible = showKit; S.kit.world.visible = showKit; }
   controls.enabled = showKit;
+  env.shadows(m === 'range');
   if (m === 'range') {
     setRefMode('off'); mannequin.visible = false;
     range.setOn(true);
@@ -686,7 +707,7 @@ Object.entries({ rPrev: 'a', rNext: 'd', rFire: ' ', rAuto: 'f', rRateDn: 'q', r
 window.vfxLab = {
   S, open: openEffect, seekTo, play: () => (S.playing = true), pause: () => (S.playing = false),
   captureSheet, captureFrame, captureThumb, setRefMode, preset, refreshList, applyLook, renderNow, THREE, scene, camera, controls,
-  setMode, range, env,
+  setMode, range, env, composer, bloom, vignette, renderer, Q, setQuality,
 };
 
 (async () => {
@@ -696,5 +717,6 @@ window.vfxLab = {
   const first = S.effects.find(e => e.id === want) || S.effects[0];
   if (first) await openEffect(first.id); else showLib(true);
   setMode(localStorage.getItem('vfxlab_mode') === 'range' ? 'range' : 'showcase');
+  setQuality(Q.mode);
   requestAnimationFrame(frame);
 })();
