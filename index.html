@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VfxLab · OnlyVFX</title>
+<link rel="stylesheet" href="/app/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="view" class="ref-off">
+  <div id="refPane"><canvas id="refCanvas"></canvas><div class="pane-tag">REF</div></div>
+  <div id="gl"><div class="pane-tag" id="glTag">HTML</div></div>
+</div>
+
+<!-- top-left: brand + current effect -->
+<div class="bar tl">
+  <div class="brand">Vfx<b>Lab</b></div>
+  <button id="btnLib" class="btn gold" title="Thư viện (L)">▦ Thư viện</button>
+  <div class="cur">
+    <div id="curName">—</div>
+    <div id="curSub"></div>
+  </div>
+  <span id="curStatus" class="badge"></span>
+</div>
+
+<!-- top-center: panel tabs -->
+<div class="bar tc" id="tabs">
+  <button data-tab="info">Thông tin</button>
+  <button data-tab="tune">Tinh chỉnh</button>
+  <button data-tab="layers">Layers</button>
+  <button data-tab="look">Look</button>
+  <button data-tab="camera">Camera</button>
+  <button data-tab="review" class="hl">Duyệt</button>
+</div>
+
+<!-- top-right -->
+<div class="bar tr">
+  <div class="seg" id="refMode" title="So với ref">
+    <button data-m="off">Ref tắt</button><button data-m="pip">Ref góc</button><button data-m="split">Chia đôi</button>
+  </div>
+  <button id="btnTravel" class="btn" title="Đạn bay (T)">➤ Bay</button>
+  <button id="btnShot" class="btn" title="Chụp khung hình (lưu vào captures/)">📷</button>
+  <button id="btnReload" class="btn" title="Tải lại effect">↻</button>
+  <button id="btnFull" class="btn" title="Toàn màn hình (F)">⛶</button>
+</div>
+
+<div id="panel" class="panel hidden"><div class="panel-head"><span id="panelTitle"></span><button id="panelClose">✕</button></div><div id="panelBody"></div></div>
+
+<!-- bottom: timeline -->
+<div class="bar bc" id="timeline">
+  <button id="tRestart" title="Chạy lại (R)">⟲</button>
+  <button id="tPrev" title="Lùi 1 frame (←)">⏮</button>
+  <button id="tPlay" class="gold" title="Chạy / dừng (Space)">❚❚</button>
+  <button id="tNext" title="Tới 1 frame (→)">⏭</button>
+  <button id="tRepeat" title="Tự chạy lại khi hết">🔁</button>
+  <select id="tSpeed" title="Tốc độ">
+    <option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option><option value="2">2×</option>
+  </select>
+  <div class="time"><span id="tNow">0.00</span> / <span id="tDur">0.00</span> s</div>
+  <div class="scrub"><div id="tMarks"></div><input id="tScrub" type="range" min="0" max="1" step="0.001" value="0"></div>
+  <div id="tPhase" class="phase"></div>
+</div>
+<div class="bar br" id="stats">— fps</div>
+
+<div id="lib" class="lib hidden">
+  <div class="lib-box">
+    <div class="lib-head">
+      <div class="lib-title">Thư viện VFX <span id="libCount"></span></div>
+      <input id="libSearch" placeholder="Tìm theo tên, tag, id…  (/)">
+      <button id="libClose">✕</button>
+    </div>
+    <div class="lib-filters">
+      <div class="chips" id="fStatus"></div>
+      <div class="chips" id="fKind"></div>
+    </div>
+    <div id="libGrid" class="lib-grid"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>

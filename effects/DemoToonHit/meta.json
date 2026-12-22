@@ -1,0 +1,28 @@
+{
+  "id": "DemoToonHit",
+  "name": "Demo Toon Hit",
+  "kind": "hit",
+  "status": "demo",
+  "loop": false,
+  "duration": 0.9,
+  "origin": [0, 1, 0],
+  "description": "Mẫu kiểm tra tool: chớp sáng, vòng sóng, tia lửa, sao nhỏ, khói. Không phải VFX thật.",
+  "palette": ["#ffffff", "#6cd0ff", "#9fb4c8"],
+  "tags": ["demo", "hit"],
+  "created": "2026-12-21",
+  "camera": { "pos": [2.6, 1.9, 3.6], "target": [0, 1, 0], "fov": 40 },
+  "look": { "bg": "#1e2228", "bloom": 0.5, "threshold": 0.85, "radius": 0.2, "grid": true },
+  "timeline": [
+    { "t": 0, "label": "Chớp sáng + tia lửa" },
+    { "t": 0.05, "label": "Vòng sóng, sao, khói" },
+    { "t": 0.4, "label": "Tan dần" }
+  ],
+  "layers": [
+    { "name": "Flash", "desc": "Đốm sáng trắng ở tâm, 0.18 s" },
+    { "name": "Ring", "desc": "Vòng sóng nở ra, 0.35 s" },
+    { "name": "Sparks", "desc": "Tia lửa kéo dài theo vận tốc, rơi nhẹ" },
+    { "name": "Stars", "desc": "Sao 4 cánh xoay" },
+    { "name": "Smoke", "desc": "Khói alpha tan chậm" }
+  ],
+  "unity": { "prefab": null }
+}

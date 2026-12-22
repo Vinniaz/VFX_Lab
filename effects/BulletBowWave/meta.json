@@ -1,0 +1,43 @@
+{
+  "id": "BulletBowWave",
+  "name": "Bullet Bow Wave",
+  "group": "BulletBowWave",
+  "kind": "projectile",
+  "status": "done",
+  "loop": true,
+  "duration": 1,
+  "origin": [0, 1.5, 0],
+  "motion": { "speed": 20, "dir": [0, 0, 1] },
+  "description": "Đầu đạn nước/băng: vòm nửa khối cầu kéo dài, viền đen dạng móng xoáy, dải trắng-xanh, nét vẩy trắng và mực navy toả về sau, lõi đạn xanh; đuôi ống sọc tốc độ 3 tông, vòng xoáy để lại theo quãng đường, vệt gió. Bản gốc của 10 bullet biome.",
+  "palette": ["#ffffff", "#bfefff", "#6ccbf0", "#1a8cff", "#0e2a4a", "#020410"],
+  "tags": ["bullet", "water", "ice", "toon", "bow wave"],
+  "ref": { "file": "ingame_v37.png", "defaultMode": "pip" },
+  "timeline": [{ "t": 0, "label": "Loop khi đạn bay" }],
+  "layers": [
+    { "name": "BowBlade", "desc": "Mesh vỏ đẩy ra theo pháp tuyến + shader BowShell: viền gần đen, 9 móng xoay" },
+    { "name": "BowGlow", "desc": "Mesh vòm + BowShell: quầng xanh giữa viền đen và dải trắng" },
+    { "name": "BowRim", "desc": "Mesh vòm + BowRim: dải trắng ở silhouette, lấp lòng vòm khi nhìn dọc trục" },
+    { "name": "BowStrokes", "desc": "Trail nét vẩy trắng sinh trên mặt vòm, xoay quanh trục bay" },
+    { "name": "InkArcs", "desc": "Trail nét mực navy ở mép ngoài" },
+    { "name": "BowVeil", "desc": "Trail màn trắng mờ" },
+    { "name": "Shards", "desc": "Mảnh vụn kéo dài, trắng / navy" },
+    { "name": "Slug", "desc": "Lõi đạn xanh, shader BowSlug có sọc chạy" },
+    { "name": "CoreGlow", "desc": "Quầng sáng xanh nhạt sau lõi" },
+    { "name": "Tail", "desc": "Ống đuôi dài 8, shader BowTail: sọc tốc độ 3 tông, mép rách, viền navy" },
+    { "name": "TailCore", "desc": "Lõi trắng trong ống đuôi" },
+    { "name": "Hoops", "desc": "Vòng xoáy 3D để lại theo quãng đường (world), nở to rồi mờ" },
+    { "name": "WindCuts", "desc": "Vệt gió trắng bắn về sau" },
+    { "name": "WindCutsInk", "desc": "Vệt gió navy" }
+  ],
+  "camera": { "pos": [-7.5, 7, -7.5], "target": [0.1, 1.4, -0.65], "fov": 40 },
+  "look": { "bg": "#4f8fb5", "bloom": 0.18, "threshold": 0.9, "radius": 0.1, "grid": true, "tonemap": "none" },
+  "thumbTime": 0.5,
+  "refFolder": "Assets/_Project/Refs/Bullet/BulletBowWave",
+  "unity": {
+    "prefab": "Assets/_Project/Refs/Bullet/BulletBowWave/Fx_BulletBowWave.prefab",
+    "version": 37,
+    "notes": "Chốt 2026-12-14. 10 biome bullet là prefab variant: Assets/_Project/Refs/Bullet/BiomeBullets/. Bản HTML chuyển từ v37 ngày 2026-12-21 (mesh + shader port sang GLSL)."
+  },
+  "created": "2026-12-14",
+  "updated": "2026-12-21"
+}

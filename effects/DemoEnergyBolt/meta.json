@@ -1,0 +1,23 @@
+{
+  "id": "DemoEnergyBolt",
+  "name": "Demo Energy Bolt",
+  "kind": "projectile",
+  "status": "demo",
+  "loop": true,
+  "duration": 1,
+  "origin": [0, 1, 0],
+  "motion": { "speed": 12, "dir": [0, 0, 1] },
+  "description": "Mẫu kiểm tra chế độ đạn bay: lõi sáng, vệt đuôi theo quãng đường, tia lửa, vòng xoáy. Không phải VFX thật.",
+  "palette": ["#ffffff", "#7fe3ff", "#2a7bff"],
+  "tags": ["demo", "projectile"],
+  "created": "2026-12-21",
+  "camera": { "pos": [3.4, 1.8, -2.6], "target": [0, 1, -0.6], "fov": 40 },
+  "look": { "bg": "#1a1f27", "bloom": 0.5, "threshold": 0.85, "radius": 0.2, "grid": true },
+  "layers": [
+    { "name": "Core", "desc": "Lõi sáng ở mũi đạn (local)" },
+    { "name": "Trail", "desc": "Vệt đuôi, sinh theo quãng đường (world, rateOverDistance)" },
+    { "name": "Sparks", "desc": "Tia lửa văng ra sau" },
+    { "name": "Hoops", "desc": "Vòng vuông góc đường bay, để lại theo quãng đường" }
+  ],
+  "unity": { "prefab": null }
+}
