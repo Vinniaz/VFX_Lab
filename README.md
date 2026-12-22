@@ -8,11 +8,24 @@ làm trong Unity. VFX xong vẫn nằm trong thư viện này. Không dựng sce
 - Người dùng: bấm đúp `VfxLab/start.cmd`, mở http://127.0.0.1:5178. Link thẳng tới một effect: `#<Id>`.
 - Cần mạng lần đầu (Three.js 0.170 lấy từ jsDelivr qua import map).
 
+## Hai chế độ showcase (nút góc trên trái)
+- **VfxRefShowcase**: một effect ở giữa, camera xoay quanh, thanh thời gian, so ref, Tinh chỉnh/Duyệt như cũ.
+- **ProjectileTest**: bản web của `Assets/_Project/ProjectileTest` trong Unity. Súng ở (0, 2.2, 0) bắn theo +Z, hình nộm
+  ở 30 m, tường ở 45 m, vạch mỗi 10 m. Bắn mọi effect `kind: "projectile"`; effect `<Group>_Muzzle` / `<Group>_Hit`
+  (hoặc `kind` muzzle/hit cùng `group`) tự được dùng làm chớp nòng / hit. Đạn chết: lớp local + mesh tắt ngay, lớp world tan dần.
+  Phím như Unity: A/D đổi đạn · Space bắn · F tự bắn · Q/E nhịp · W/S tốc độ · T quay chậm · P dừng · N tới 1 frame ·
+  V hình nộm · C hoặc 1-5 góc (Súng, Bám đạn, Bên, Toàn trường, Mục tiêu) · R đặt lại · kéo chuột xoay, lăn zoom.
+
+## Môi trường UE5 (mặc định, dùng chung cho cả hai chế độ)
+Sàn caro tối có lưới 1 m (vạch đậm mỗi 10 m), trời gradient, sương xa, nắng có bóng đổ, vignette, và đèn điểm theo màu
+VFX hắt lên sàn (`palette[1]`). Tab Look: Môi trường UE5 / Phẳng, Vignette, Đèn từ VFX lên sàn. Lưu trong `look.env`,
+`look.vignette`, `look.glowLight`.
+
 ## Thư mục
 ```
 VfxLab/
   index.html  server.mjs  start.cmd
-  app/  app.js (giao diện)  vfxkit.js (particle kit)  textures.js (texture vẽ bằng code)  style.css
+  app/  app.js (giao diện)  env.js (môi trường UE5)  range.js (ProjectileTest)  vfxkit.js (particle kit)  textures.js (texture vẽ bằng code)  style.css
   effects/<Id>/
     meta.json     thông tin, trạng thái, ref, camera, look   (bắt buộc)
     effect.js     export params + build(kit, p)               (bắt buộc)

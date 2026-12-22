@@ -372,6 +372,7 @@ class Emitter extends Layer {
       this.rot[i] += this.rotV[i] * dt;
     }
     if (this.TH) this.recordTrails();
+    if (this.kit.stopped) { if (!this.world) this.n = 0; return; } // Unity Stop: local clears, world lingers
     // emit
     const te0 = t0 - this.delay, te1 = t1 - this.delay, dur = this.dur;
     let pv = null;
@@ -509,8 +510,17 @@ export class Kit {
     this._tex.set(file, t); return t;
   }
   get particleCount() { return this.layers.reduce((s, l) => s + l.count, 0); }
+  /** Bullet died: stop emitting, clear local-space particles, hide meshes; world-space particles fade out. */
+  stop() { this.stopped = true; for (const l of this.layers) if (l.kind === 'custom') l.setVisible(false); }
+  /** Seconds the world-space particles may still live after stop(). */
+  get linger() {
+    let m = 0.1;
+    for (const l of this.layers) if (l.kind === 'emitter' && l.world) { const lt = l.o.lifetime ?? 1; m = Math.max(m, Array.isArray(lt) ? lt[1] : lt); }
+    return m;
+  }
+  get alive() { return this.particleCount > 0; }
   applyMotion(t) { this.motion?.(t, this.root); this.root.updateMatrixWorld(true); }
-  reset() { this.time = 0; this.acc = 0; this.applyMotion(0); for (const l of this.layers) l.reset(); }
+  reset() { this.time = 0; this.acc = 0; this.stopped = false; this.applyMotion(0); for (const l of this.layers) l.reset(); }
   stepOnce() {
     const t0 = this.time === 0 ? -1e-6 : this.time, t1 = this.time + this.step;
     this.applyMotion(t1);

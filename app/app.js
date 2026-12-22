@@ -5,7 +5,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Kit, meshFromJSON } from './vfxkit.js';
+import { createEnv, VignetteShader } from './env.js';
+import { createRange, VIEW_LABEL } from './range.js';
 
 const $ = s => document.querySelector(s);
 /** URL of a file inside effects/ (works at / locally and under /<repo>/ on GitHub Pages). */
@@ -16,7 +19,7 @@ export const STATUS = {
   approved: ['Đã chốt HTML', '#56d364'], unity: ['Đang làm Unity', '#79b8ff'], done: ['Xong Unity', '#c297ff'], demo: ['Demo', '#6e7681'],
 };
 export const KINDS = { aura: 'Aura', projectile: 'Đạn', muzzle: 'Chớp nòng', hit: 'Hit', buff: 'Buff', kill: 'Kill FX', ui: 'UI', environment: 'Môi trường', other: 'Khác' };
-const DEF_LOOK = { bg: '#1e2228', bloom: 0.2, threshold: 0.9, radius: 0.1, grid: true, mannequin: false };
+const DEF_LOOK = { bg: '#1e2228', bloom: 0.2, threshold: 0.9, radius: 0.1, grid: true, mannequin: false, env: 'ue5', vignette: 0.45 };
 const DEF_CAM = { pos: [3.2, 2.0, 4.2], target: [0, 0.8, 0], fov: 40 };
 
 // ---------- renderer ----------
@@ -33,15 +36,22 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.35, 0.75);
 composer.addPass(bloom);
+const vignette = new ShaderPass(VignetteShader);
+composer.addPass(vignette);
 composer.addPass(new OutputPass());
 
 const grid = new THREE.GridHelper(40, 80, 0x4a515e, 0x2a2f38);
 grid.material.transparent = true; grid.material.opacity = 0.45; grid.material.depthWrite = false;
-scene.add(grid);
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30302a, 1.4));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(3, 6, 4); scene.add(sun);
+// 'flat' environment (old): plain background + grid helper + its own lights
+const flat = new THREE.Group(); scene.add(flat);
+flat.add(grid);
+flat.add(new THREE.HemisphereLight(0xdfe8ff, 0x30302a, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(3, 6, 4); flat.add(sun);
+// 'ue5' environment (default): see env.js
+const env = createEnv(scene, renderer);
+const glowColor = m => m?.palette?.[1] || m?.palette?.[0] || '#ffffff';
 const mannequin = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.0, 6, 16), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.8 }));
-mannequin.position.y = 0.78; mannequin.visible = false; scene.add(mannequin);
+mannequin.position.y = 0.78; mannequin.visible = false; mannequin.castShadow = true; scene.add(mannequin);
 
 function resize() {
   const w = glWrap.clientWidth, h = glWrap.clientHeight;
@@ -84,7 +94,7 @@ async function openEffect(id, { keepView = false } = {}) {
   S.id = id; S.meta = meta; S.mtime = meta.mtime; S.metaJson = JSON.stringify(meta.look || {}) + JSON.stringify(meta.camera || {});
   try { S.mod = await import(fx(`${id}/effect.js?v=${meta.mtime}`)); }
   catch (e) { console.error(e); toast('Lỗi effect.js: ' + e.message, 6000); return; }
-  try { await loadAssets(id, S.mod.preload || [], meta.mtime); }
+  try { S.assets = await loadAssets(id, S.mod.preload || []); }
   catch (e) { console.error(e); toast('Lỗi tải asset: ' + e.message, 6000); return; }
   const defs = {}; for (const [k, p] of Object.entries(S.mod.params || {})) defs[k] = p.value;
   S.defaults = defs;
@@ -101,8 +111,8 @@ async function openEffect(id, { keepView = false } = {}) {
 }
 
 const assetCache = new Map();
-async function loadAssets(id, list, mtime) {
-  S.assets = new Map();
+async function loadAssets(id, list) {
+  const out = new Map();
   await Promise.all(list.map(async f => {
     const key = id + '/' + f;
     if (!assetCache.has(key)) {
@@ -111,8 +121,18 @@ async function loadAssets(id, list, mtime) {
         : new THREE.TextureLoader().loadAsync(url).then(t => { t.colorSpace = THREE.SRGBColorSpace; return t; });
       assetCache.set(key, job);
     }
-    S.assets.set(f, await assetCache.get(key));
+    out.set(f, await assetCache.get(key));
   }));
+  return out;
+}
+/** Everything needed to spawn an effect elsewhere (ProjectileTest). The open effect uses the live Tune values. */
+async function loadFx(id) {
+  const meta = S.effects.find(e => e.id === id);
+  if (!meta) throw new Error('no effect ' + id);
+  const mod = await import(fx(`${id}/effect.js?v=${meta.mtime}`));
+  const assets = await loadAssets(id, mod.preload || []);
+  const defs = {}; for (const [k, p] of Object.entries(mod.params || {})) defs[k] = p.value;
+  return { meta, mod, assets, base: fx(`${id}/`), params: () => (id === S.id ? S.params : defs) };
 }
 function build({ fresh = false } = {}) {
   const t = S.t;
@@ -129,6 +149,7 @@ function build({ fresh = false } = {}) {
   try { S.mod.build(kit, S.params, { THREE, meta: m }); }
   catch (e) { console.error(e); toast('Lỗi build(): ' + e.message, 6000); }
   S.kit = kit;
+  if (S.mode === 'range') { kit.root.visible = kit.world.visible = false; }
   S.offset = m.loop ? (m.prewarm ?? dur()) : 0;
   applyVisibility();
   if (fresh) lastRoot.copy(origin);
@@ -163,9 +184,13 @@ function followCamera() {
 // ---------- look / camera ----------
 function applyLook(look) {
   S.look = { ...DEF_LOOK, ...(look || {}) };
-  scene.background = new THREE.Color(S.look.bg);
+  const ue5 = S.look.env !== 'flat';
+  env.set(ue5); flat.visible = !ue5;
+  env.floor.visible = !!S.look.grid;
+  vignette.uniforms.uAmount.value = ue5 ? (S.look.vignette ?? 0.45) : 0;
+  scene.background = ue5 ? null : new THREE.Color(S.look.bg);
   bloom.strength = S.look.bloom; bloom.threshold = S.look.threshold; bloom.radius = S.look.radius;
-  grid.visible = !!S.look.grid; mannequin.visible = !!S.look.mannequin;
+  grid.visible = !!S.look.grid; mannequin.visible = !!S.look.mannequin && S.mode !== 'range';
   renderer.toneMapping = TONEMAPS[S.look.tonemap] ?? THREE.NoToneMapping;
   renderer.toneMappingExposure = S.look.exposure ?? 1;
 }
@@ -242,7 +267,7 @@ function drawRef(cv, square = false) {
 // ---------- capture ----------
 async function post(path, body) {
   if (S.static) { toast('Bản online chỉ để xem: mở VfxLab trên máy (start.cmd) để lưu.', 3500); throw new Error('static'); } return api(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }); }
-function renderNow() { S.kit?.sync(); composer.render(); }
+function renderNow() { if (S.mode !== 'range') S.kit?.sync(); composer.render(); }
 function grabCell(cell, ctx, dx, dy) {
   const c = renderer.domElement, s = Math.min(c.width, c.height);
   ctx.drawImage(c, (c.width - s) / 2, (c.height - s) / 2, s, s, dx, dy, cell, cell);
@@ -419,7 +444,10 @@ function panelLayers(body) {
 function panelLook(body) {
   const L = S.look;
   body.innerHTML = `
-    <div class="row"><label>Nền</label><input type="color" id="lkBg" value="${L.bg}"><span class="muted">${L.bg}</span></div>
+    <div class="row"><label>Môi trường</label><select id="lkEnv" class="field"><option value="ue5" ${L.env !== 'flat' ? 'selected' : ''}>UE5 (sàn caro, sương, trời)</option><option value="flat" ${L.env === 'flat' ? 'selected' : ''}>Phẳng (màu nền)</option></select><span></span></div>
+    <div class="row"><label>Nền (chế độ Phẳng)</label><input type="color" id="lkBg" value="${L.bg}"><span class="muted">${L.bg}</span></div>
+    ${sliderRow('Vignette', 'vignette', L.vignette ?? 0.45, 0, 1, 0.01)}
+    <div class="row"><label>Đèn từ VFX lên sàn</label><input type="checkbox" id="lkGlow" ${L.glowLight !== false ? 'checked' : ''}><span></span></div>
     ${sliderRow('Bloom', 'bloom', L.bloom, 0, 3, 0.05)}
     ${sliderRow('Ngưỡng bloom', 'threshold', L.threshold, 0, 2, 0.01)}
     ${sliderRow('Bán kính bloom', 'radius', L.radius, 0, 1, 0.01)}
@@ -431,6 +459,8 @@ function panelLook(body) {
   wireSliders(body, (k, v) => { S.look[k] = v; applyLook(S.look); });
   $('#lkBg').oninput = e => { S.look.bg = e.target.value; e.target.nextElementSibling.textContent = e.target.value; applyLook(S.look); };
   $('#lkTm').onchange = e => { S.look.tonemap = e.target.value; applyLook(S.look); };
+  $('#lkEnv').onchange = e => { S.look.env = e.target.value; applyLook(S.look); };
+  $('#lkGlow').onchange = e => { S.look.glowLight = e.target.checked; };
   $('#lkGrid').onchange = e => { S.look.grid = e.target.checked; applyLook(S.look); };
   $('#lkMan').onchange = e => { S.look.mannequin = e.target.checked; applyLook(S.look); };
   $('#lkSave').onclick = async () => { await post(`/api/effects/${S.id}/meta`, { look: S.look }); S.meta.look = { ...S.look }; toast('Đã lưu look'); };
@@ -549,6 +579,7 @@ $('#tSpeed').onchange = e => { S.speed = +e.target.value; };
 $('#tScrub').oninput = e => { S.playing = false; seekTo(+e.target.value * dur()); };
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { if (e.key === 'Escape') document.activeElement.blur(); return; }
+  if (S.mode === 'range' && !e.ctrlKey && !e.metaKey && e.key !== 'l' && e.key !== 'L' && e.key !== 'Escape' && range.key(e)) { updateRangeBar(); return; }
   if (e.key === ' ') { e.preventDefault(); $('#tPlay').click(); }
   else if (e.key === 'ArrowLeft') $('#tPrev').click();
   else if (e.key === 'ArrowRight') $('#tNext').click();
@@ -564,7 +595,8 @@ addEventListener('keydown', e => {
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (S.kit && S.playing) {
+  if (S.mode === 'range') range.update(dt);
+  else if (S.kit && S.playing) {
     const d = dt * S.speed;
     if (!S.meta.loop && S.t + d > dur()) {
       if (S.repeat && S.t + d > dur() + 0.5) seekTo(0);
@@ -572,13 +604,18 @@ function frame(now) {
     } else { S.t += d; S.kit.advance(d); }
     followCamera();
   }
-  controls.update();
+  if (S.mode !== 'range') {
+    controls.update();
+    env.glow(S.kit && S.look.glowLight !== false ? [{ pos: S.kit.root.position, color: glowColor(S.meta), intensity: 4 }] : []);
+  }
+  env.update(camera, S.mode === 'range' ? range.R.focus : controls.target);
   renderNow();
   syncRef();
   if (S.meta) updateTimeline();
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 0.5) {
-    $('#stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${S.kit?.particleCount ?? 0} hạt`;
+    $('#stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${S.mode === 'range' ? range.particles : (S.kit?.particleCount ?? 0)} hạt`;
+    if (S.mode === 'range') updateRangeBar();
     fpsAcc = 0; fpsN = 0;
     if (S.tab === 'layers') document.querySelectorAll('[data-ct]').forEach(el => { const l = S.kit.layers.find(x => x.name === el.dataset.ct); el.textContent = l ? l.count : ''; });
   }
@@ -592,8 +629,9 @@ setInterval(async () => {
     const { mtime } = await api(`/api/effects/${S.id}/mtime`);
     if (mtime && mtime !== S.mtime) {
       const before = S.metaJson;
+      range.invalidate(S.id);
       await openEffect(S.id, { keepView: true });
-      if (S.metaJson !== before) { applyLook(S.meta.look); resetView(); }
+      if (S.metaJson !== before) { applyLook(S.meta.look); if (S.mode !== 'range') resetView(); }
       toast('Đã tải lại effect');
     }
   } catch { }
@@ -601,9 +639,54 @@ setInterval(async () => {
 
 addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== S.id) openEffect(id); });
 
+// ---------- showcase modes: VfxRefShowcase (one effect, orbit camera) / ProjectileTest (shooting range) ----------
+const range = createRange({ scene, camera, dom: renderer.domElement, loadFx, effects: () => S.effects, toast, env, glowColor });
+function setMode(m) {
+  if (m === 'range' && !S.effects.some(e => e.kind === 'projectile')) { toast('Thư viện chưa có đạn (kind: projectile)'); m = 'showcase'; }
+  S.mode = m;
+  document.body.classList.toggle('mode-range', m === 'range');
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  const showKit = m !== 'range';
+  if (S.kit) { S.kit.root.visible = showKit; S.kit.world.visible = showKit; }
+  controls.enabled = showKit;
+  if (m === 'range') {
+    setRefMode('off'); mannequin.visible = false;
+    range.setOn(true);
+    const i = range.R.entries.findIndex(e => e.id === S.id); if (i >= 0) range.select(i);
+    renderRangeBar();
+  } else {
+    range.setOn(false);
+    if (S.meta) { applyLook(S.look); resetView(); if (S.ref) setRefMode(S.ref.defaultMode || 'pip'); }
+  }
+  localStorage.setItem('vfxlab_mode', m);
+}
+function renderRangeBar() {
+  $('#rEntry').innerHTML = range.R.entries.map((e, i) => `<option value="${i}">${esc(e.name)}${e.muzzle || e.hit ? ' (' + [e.muzzle && 'muzzle', e.hit && 'hit'].filter(Boolean).join('+') + ')' : ''}</option>`).join('');
+  $('#rViews').innerHTML = range.VIEWS.map((v, i) => `<button data-v="${v}" title="${i + 1}">${VIEW_LABEL[v]}</button>`).join('');
+  $('#rViews').querySelectorAll('button').forEach(b => b.onclick = () => { range.setView(b.dataset.v); updateRangeBar(); });
+  updateRangeBar();
+}
+function updateRangeBar() {
+  const R = range.R;
+  $('#rEntry').value = R.cur;
+  $('#rAuto').classList.toggle('on', R.autoFire);
+  $('#rRate').textContent = R.fireRate.toFixed(1) + '/s';
+  $('#rSpd').textContent = '×' + R.speedMul.toFixed(2);
+  $('#rSlow').textContent = range.SLOW[R.slow] + '×';
+  $('#rPause').textContent = R.paused ? '▶' : '❚❚';
+  $('#rDummy').classList.toggle('on', R.dummy);
+  $('#rViews').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === R.view));
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#rEntry').onchange = e => { range.select(+e.target.value); e.target.blur(); updateRangeBar(); };
+const rk = k => () => { range.key({ key: k, preventDefault() {} }); updateRangeBar(); };
+Object.entries({ rPrev: 'a', rNext: 'd', rFire: ' ', rAuto: 'f', rRateDn: 'q', rRateUp: 'e', rSpdDn: 's', rSpdUp: 'w', rSlow: 't', rPause: 'p', rDummy: 'v' })
+  .forEach(([id, k]) => { $('#' + id).onclick = rk(k); });
+
 window.vfxLab = {
   S, open: openEffect, seekTo, play: () => (S.playing = true), pause: () => (S.playing = false),
   captureSheet, captureFrame, captureThumb, setRefMode, preset, refreshList, applyLook, renderNow, THREE, scene, camera, controls,
+  setMode, range, env,
 };
 
 (async () => {
@@ -612,5 +695,6 @@ window.vfxLab = {
   const want = location.hash.slice(1);
   const first = S.effects.find(e => e.id === want) || S.effects[0];
   if (first) await openEffect(first.id); else showLib(true);
+  setMode(localStorage.getItem('vfxlab_mode') === 'range' ? 'range' : 'showcase');
   requestAnimationFrame(frame);
 })();

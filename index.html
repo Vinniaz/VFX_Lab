@@ -21,6 +21,9 @@
 <!-- top-left: brand + current effect -->
 <div class="bar tl">
   <div class="brand">Vfx<b>Lab</b></div>
+  <div class="seg mode" id="modeSeg" title="Chế độ showcase">
+    <button data-mode="showcase">VfxRefShowcase</button><button data-mode="range">ProjectileTest</button>
+  </div>
   <button id="btnLib" class="btn gold" title="Thư viện (L)">▦ Thư viện</button>
   <div class="cur">
     <div id="curName">—</div>
@@ -66,6 +69,20 @@
   <div class="time"><span id="tNow">0.00</span> / <span id="tDur">0.00</span> s</div>
   <div class="scrub"><div id="tMarks"></div><input id="tScrub" type="range" min="0" max="1" step="0.001" value="0"></div>
   <div id="tPhase" class="phase"></div>
+</div>
+<!-- bottom: ProjectileTest controls (Unity ProjectileTestRange keys) -->
+<div class="bar bc" id="rangeBar">
+  <button id="rPrev" title="Đạn trước (A / ←)">◀</button>
+  <select id="rEntry" title="Đạn đang bắn"></select>
+  <button id="rNext" title="Đạn sau (D / →)">▶</button>
+  <button id="rFire" class="gold" title="Bắn 1 phát (Space)">Bắn</button>
+  <button id="rAuto" title="Tự bắn (F)">Tự bắn</button>
+  <span class="lbl">Nhịp</span><button id="rRateDn" title="Q">−</button><span id="rRate" class="num"></span><button id="rRateUp" title="E">+</button>
+  <span class="lbl">Tốc độ</span><button id="rSpdDn" title="S">−</button><span id="rSpd" class="num"></span><button id="rSpdUp" title="W">+</button>
+  <button id="rSlow" title="Quay chậm (T)">1×</button>
+  <button id="rPause" title="Dừng (P) · N: tới 1 frame">❚❚</button>
+  <div class="seg" id="rViews" title="Góc camera (C, 1-5)"></div>
+  <button id="rDummy" title="Hình nộm (V)">Hình nộm</button>
 </div>
 <div class="bar br" id="stats">— fps</div>
 

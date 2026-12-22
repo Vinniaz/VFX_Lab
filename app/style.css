@@ -118,3 +118,14 @@ textarea { min-height: 120px; resize: vertical; }
 
 /* GitHub Pages (static, view only): hide actions that need the local server */
 .static [data-tab="review"], .static .card .th .del, .static #btnShot, .static #lkSave, .static #caSave, .static #iSheet, .static #iThumb { display: none !important; }
+
+/* showcase modes */
+.seg.mode button { font-size: 12px; padding: 4px 10px; }
+.seg.mode button.on { background: var(--gold); color: #1b1407; }
+#rangeBar { display: none; flex-wrap: wrap; row-gap: 4px; }
+.mode-range #rangeBar { display: flex; }
+.mode-range #timeline, .mode-range #refMode, .mode-range #btnTravel, .mode-range #refPane { display: none !important; }
+#rangeBar .lbl { color: var(--mut); font-size: 12px; margin-left: 6px; }
+#rangeBar .num { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+#rangeBar select { max-width: 200px; }
+#rangeBar .on { background: var(--gold); color: #1b1407; font-weight: 600; }
