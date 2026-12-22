@@ -8,6 +8,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Kit, meshFromJSON } from './vfxkit.js';
 
 const $ = s => document.querySelector(s);
+/** URL of a file inside effects/ (works at / locally and under /<repo>/ on GitHub Pages). */
+const fx = p => new URL('effects/' + p, document.baseURI).href;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const STATUS = {
   draft: ['Đang làm', '#9aa0a8'], review: ['Chờ duyệt', '#e8b04b'], changes: ['Cần sửa', '#ef7a72'],
@@ -64,7 +66,15 @@ const dur = () => S.meta?.duration || 1;
 const shownT = () => (S.meta?.loop ? S.t % dur() : Math.min(S.t, dur()));
 
 // ---------- effects ----------
-async function refreshList() { S.effects = await api('/api/effects'); renderLibrary(); return S.effects; }
+// Local server -> api/effects (full tool). GitHub Pages (static) -> effects/index.json, view only.
+async function refreshList() {
+  if (!S.static) {
+    try { const r = await fetch('api/effects'); if (!r.ok) throw 0; S.effects = await r.json(); }
+    catch { S.static = true; document.body.classList.add('static'); }
+  }
+  if (S.static) S.effects = await fetch(fx('index.json'), { cache: 'no-cache' }).then(r => r.json()).catch(() => []);
+  renderLibrary(); return S.effects;
+}
 
 async function openEffect(id, { keepView = false } = {}) {
   await refreshList();
@@ -72,7 +82,7 @@ async function openEffect(id, { keepView = false } = {}) {
   if (!meta) { toast(`Không thấy effect ${id}`); return; }
   const switching = S.id !== id;
   S.id = id; S.meta = meta; S.mtime = meta.mtime; S.metaJson = JSON.stringify(meta.look || {}) + JSON.stringify(meta.camera || {});
-  try { S.mod = await import(`/effects/${id}/effect.js?v=${meta.mtime}`); }
+  try { S.mod = await import(fx(`${id}/effect.js?v=${meta.mtime}`)); }
   catch (e) { console.error(e); toast('Lỗi effect.js: ' + e.message, 6000); return; }
   try { await loadAssets(id, S.mod.preload || [], meta.mtime); }
   catch (e) { console.error(e); toast('Lỗi tải asset: ' + e.message, 6000); return; }
@@ -87,7 +97,7 @@ async function openEffect(id, { keepView = false } = {}) {
   renderHeader(); renderMarks();
   if (S.tab) renderPanel(S.tab);
   if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
-  if (!meta.hasThumb) setTimeout(() => captureThumb(meta.thumbTime ?? +(dur() * 0.35).toFixed(3)), 600);
+  if (!meta.hasThumb && !S.static) setTimeout(() => captureThumb(meta.thumbTime ?? +(dur() * 0.35).toFixed(3)), 600);
 }
 
 const assetCache = new Map();
@@ -96,7 +106,7 @@ async function loadAssets(id, list, mtime) {
   await Promise.all(list.map(async f => {
     const key = id + '/' + f;
     if (!assetCache.has(key)) {
-      const url = `/effects/${id}/${f}`;
+      const url = fx(`${id}/${f}`);
       const job = /\.json$/i.test(f) ? fetch(url).then(r => { if (!r.ok) throw new Error(f); return r.json(); }).then(meshFromJSON)
         : new THREE.TextureLoader().loadAsync(url).then(t => { t.colorSpace = THREE.SRGBColorSpace; return t; });
       assetCache.set(key, job);
@@ -108,7 +118,7 @@ function build({ fresh = false } = {}) {
   const t = S.t;
   S.kit?.dispose();
   const m = S.meta;
-  const kit = new Kit({ scene, camera, seed: 1, base: `/effects/${S.id}/`, loop: !!m.loop });
+  const kit = new Kit({ scene, camera, seed: 1, base: fx(`${S.id}/`), loop: !!m.loop });
   kit.assets = S.assets || new Map();
   const origin = new THREE.Vector3().fromArray(m.origin || [0, 0, 0]);
   const dir = new THREE.Vector3().fromArray(m.motion?.dir || [0, 0, 1]).normalize();
@@ -182,7 +192,7 @@ function setupRef() {
   S.ref = null;
   $('#refMode').style.display = r?.file ? '' : 'none';
   if (!r?.file) { setRefMode('off'); return; }
-  const url = `/effects/${S.id}/${r.file}`;
+  const url = fx(`${S.id}/${r.file}`);
   const isVid = /\.(mp4|webm|mov)$/i.test(r.file);
   const el = isVid ? Object.assign(document.createElement('video'), { src: url, muted: true, playsInline: true, preload: 'auto' }) : Object.assign(new Image(), { src: url });
   S.ref = { ...r, video: isVid ? el : null, img: isVid ? null : el, crop: parseCrop(r.crop) };
@@ -230,7 +240,8 @@ function drawRef(cv, square = false) {
 }
 
 // ---------- capture ----------
-async function post(path, body) { return api(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }); }
+async function post(path, body) {
+  if (S.static) { toast('Bản online chỉ để xem: mở VfxLab trên máy (start.cmd) để lưu.', 3500); throw new Error('static'); } return api(path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }); }
 function renderNow() { S.kit?.sync(); composer.render(); }
 function grabCell(cell, ctx, dx, dy) {
   const c = renderer.domElement, s = Math.min(c.width, c.height);
@@ -491,7 +502,7 @@ function renderLibrary() {
   $('#libGrid').innerHTML = list.map(e => {
     const [stx, scol] = STATUS[e.status] || STATUS.draft;
     const pal = (e.palette || ['#334', '#223']);
-    const bg = e.hasThumb ? `background-image:url('/effects/${e.id}/thumb.png?v=${e.mtime}')` : `background:linear-gradient(135deg,${pal[0]},${pal[pal.length - 1]})`;
+    const bg = e.hasThumb ? `background-image:url('${fx(`${e.id}/thumb.png?v=${e.mtime}`)}')` : `background:linear-gradient(135deg,${pal[0]},${pal[pal.length - 1]})`;
     return `<div class="card ${e.id === S.id ? 'cur' : ''}" data-id="${esc(e.id)}">
       <div class="th" style="${bg}"><span class="badge" style="background:${scol}">${stx}</span><button class="del" title="Xoá VFX này (chuyển vào thùng rác)">🗑</button></div>
       <div class="bd"><div class="nm">${esc(e.name || e.id)}</div>
@@ -576,7 +587,7 @@ function frame(now) {
 
 // hot reload: effect.js / meta.json changed on disk -> reload, keep time/params/view
 setInterval(async () => {
-  if (!S.id || document.hidden) return;
+  if (!S.id || document.hidden || S.static) return;
   try {
     const { mtime } = await api(`/api/effects/${S.id}/mtime`);
     if (mtime && mtime !== S.mtime) {

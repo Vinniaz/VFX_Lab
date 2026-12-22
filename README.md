@@ -109,3 +109,8 @@ cách chuyển lại vào `effects/<Id>/`. Không đụng tới prefab Unity.
 - `vfxLab.setRefMode('off'|'pip'|'split')`, `vfxLab.preset('Trước'|'Bên'|'Trên'|'Chéo'|'Sau-chéo')`
 
 Phím tắt: Space chạy/dừng · ←/→ từng frame · R chạy lại · L hoặc / thư viện · T bay · F toàn màn hình · Esc đóng.
+
+## Bản online (GitHub Pages)
+https://vinniaz.github.io/VFX_Lab/ — cùng code, không có server nên **chỉ xem**: thư viện, phát, tua, so ref, Tinh chỉnh, Look,
+Camera vẫn chạy; Duyệt, Xoá, Chụp, Lưu bị ẩn. Danh sách lấy từ `effects/index.json` (server tự ghi lại mỗi khi có thay đổi,
+hoặc `node server.mjs --index`). Cập nhật bản online: commit + push lên `main`, Pages tự build lại sau ~1 phút.

@@ -1,0 +1,309 @@
+[
+ {
+  "id": "BulletBowWave",
+  "name": "Bullet Bow Wave",
+  "group": "BulletBowWave",
+  "kind": "projectile",
+  "status": "done",
+  "loop": true,
+  "duration": 1,
+  "origin": [
+   0,
+   1.5,
+   0
+  ],
+  "motion": {
+   "speed": 20,
+   "dir": [
+    0,
+    0,
+    1
+   ]
+  },
+  "description": "Đầu đạn nước/băng: vòm nửa khối cầu kéo dài, viền đen dạng móng xoáy, dải trắng-xanh, nét vẩy trắng và mực navy toả về sau, lõi đạn xanh; đuôi ống sọc tốc độ 3 tông, vòng xoáy để lại theo quãng đường, vệt gió. Bản gốc của 10 bullet biome.",
+  "palette": [
+   "#ffffff",
+   "#bfefff",
+   "#6ccbf0",
+   "#1a8cff",
+   "#0e2a4a",
+   "#020410"
+  ],
+  "tags": [
+   "bullet",
+   "water",
+   "ice",
+   "toon",
+   "bow wave"
+  ],
+  "ref": {
+   "file": "ingame_v37.png",
+   "defaultMode": "pip"
+  },
+  "timeline": [
+   {
+    "t": 0,
+    "label": "Loop khi đạn bay"
+   }
+  ],
+  "layers": [
+   {
+    "name": "BowBlade",
+    "desc": "Mesh vỏ đẩy ra theo pháp tuyến + shader BowShell: viền gần đen, 9 móng xoay"
+   },
+   {
+    "name": "BowGlow",
+    "desc": "Mesh vòm + BowShell: quầng xanh giữa viền đen và dải trắng"
+   },
+   {
+    "name": "BowRim",
+    "desc": "Mesh vòm + BowRim: dải trắng ở silhouette, lấp lòng vòm khi nhìn dọc trục"
+   },
+   {
+    "name": "BowStrokes",
+    "desc": "Trail nét vẩy trắng sinh trên mặt vòm, xoay quanh trục bay"
+   },
+   {
+    "name": "InkArcs",
+    "desc": "Trail nét mực navy ở mép ngoài"
+   },
+   {
+    "name": "BowVeil",
+    "desc": "Trail màn trắng mờ"
+   },
+   {
+    "name": "Shards",
+    "desc": "Mảnh vụn kéo dài, trắng / navy"
+   },
+   {
+    "name": "Slug",
+    "desc": "Lõi đạn xanh, shader BowSlug có sọc chạy"
+   },
+   {
+    "name": "CoreGlow",
+    "desc": "Quầng sáng xanh nhạt sau lõi"
+   },
+   {
+    "name": "Tail",
+    "desc": "Ống đuôi dài 8, shader BowTail: sọc tốc độ 3 tông, mép rách, viền navy"
+   },
+   {
+    "name": "TailCore",
+    "desc": "Lõi trắng trong ống đuôi"
+   },
+   {
+    "name": "Hoops",
+    "desc": "Vòng xoáy 3D để lại theo quãng đường (world), nở to rồi mờ"
+   },
+   {
+    "name": "WindCuts",
+    "desc": "Vệt gió trắng bắn về sau"
+   },
+   {
+    "name": "WindCutsInk",
+    "desc": "Vệt gió navy"
+   }
+  ],
+  "camera": {
+   "pos": [
+    -7.5,
+    7,
+    -7.5
+   ],
+   "target": [
+    0.1,
+    1.4,
+    -0.65
+   ],
+   "fov": 40
+  },
+  "look": {
+   "bg": "#4f8fb5",
+   "bloom": 0.18,
+   "threshold": 0.9,
+   "radius": 0.1,
+   "grid": true,
+   "tonemap": "none"
+  },
+  "thumbTime": 0.5,
+  "refFolder": "Assets/_Project/Refs/Bullet/BulletBowWave",
+  "unity": {
+   "prefab": "Assets/_Project/Refs/Bullet/BulletBowWave/Fx_BulletBowWave.prefab",
+   "version": 37,
+   "notes": "Chốt 2026-12-14. 10 biome bullet là prefab variant: Assets/_Project/Refs/Bullet/BiomeBullets/. Bản HTML chuyển từ v37 ngày 2026-12-21 (mesh + shader port sang GLSL)."
+  },
+  "created": "2026-12-14",
+  "updated": "2026-12-21",
+  "review": {
+   "entries": []
+  },
+  "hasThumb": true,
+  "mtime": 1797850374522.6294
+ },
+ {
+  "id": "DemoEnergyBolt",
+  "name": "Demo Energy Bolt",
+  "kind": "projectile",
+  "status": "demo",
+  "loop": true,
+  "duration": 1,
+  "origin": [
+   0,
+   1,
+   0
+  ],
+  "motion": {
+   "speed": 12,
+   "dir": [
+    0,
+    0,
+    1
+   ]
+  },
+  "description": "Mẫu kiểm tra chế độ đạn bay: lõi sáng, vệt đuôi theo quãng đường, tia lửa, vòng xoáy. Không phải VFX thật.",
+  "palette": [
+   "#ffffff",
+   "#7fe3ff",
+   "#2a7bff"
+  ],
+  "tags": [
+   "demo",
+   "projectile"
+  ],
+  "created": "2026-12-21",
+  "camera": {
+   "pos": [
+    3.4,
+    1.8,
+    -2.6
+   ],
+   "target": [
+    0,
+    1,
+    -0.6
+   ],
+   "fov": 40
+  },
+  "look": {
+   "bg": "#1a1f27",
+   "bloom": 0.5,
+   "threshold": 0.85,
+   "radius": 0.2,
+   "grid": true
+  },
+  "layers": [
+   {
+    "name": "Core",
+    "desc": "Lõi sáng ở mũi đạn (local)"
+   },
+   {
+    "name": "Trail",
+    "desc": "Vệt đuôi, sinh theo quãng đường (world, rateOverDistance)"
+   },
+   {
+    "name": "Sparks",
+    "desc": "Tia lửa văng ra sau"
+   },
+   {
+    "name": "Hoops",
+    "desc": "Vòng vuông góc đường bay, để lại theo quãng đường"
+   }
+  ],
+  "unity": {
+   "prefab": null
+  },
+  "review": {
+   "entries": []
+  },
+  "hasThumb": true,
+  "mtime": 1797849522672.1245
+ },
+ {
+  "id": "DemoToonHit",
+  "name": "Demo Toon Hit",
+  "kind": "hit",
+  "status": "demo",
+  "loop": false,
+  "duration": 0.9,
+  "origin": [
+   0,
+   1,
+   0
+  ],
+  "description": "Mẫu kiểm tra tool: chớp sáng, vòng sóng, tia lửa, sao nhỏ, khói. Không phải VFX thật.",
+  "palette": [
+   "#ffffff",
+   "#6cd0ff",
+   "#9fb4c8"
+  ],
+  "tags": [
+   "demo",
+   "hit"
+  ],
+  "created": "2026-12-21",
+  "camera": {
+   "pos": [
+    2.6,
+    1.9,
+    3.6
+   ],
+   "target": [
+    0,
+    1,
+    0
+   ],
+   "fov": 40
+  },
+  "look": {
+   "bg": "#1e2228",
+   "bloom": 0.5,
+   "threshold": 0.85,
+   "radius": 0.2,
+   "grid": true
+  },
+  "timeline": [
+   {
+    "t": 0,
+    "label": "Chớp sáng + tia lửa"
+   },
+   {
+    "t": 0.05,
+    "label": "Vòng sóng, sao, khói"
+   },
+   {
+    "t": 0.4,
+    "label": "Tan dần"
+   }
+  ],
+  "layers": [
+   {
+    "name": "Flash",
+    "desc": "Đốm sáng trắng ở tâm, 0.18 s"
+   },
+   {
+    "name": "Ring",
+    "desc": "Vòng sóng nở ra, 0.35 s"
+   },
+   {
+    "name": "Sparks",
+    "desc": "Tia lửa kéo dài theo vận tốc, rơi nhẹ"
+   },
+   {
+    "name": "Stars",
+    "desc": "Sao 4 cánh xoay"
+   },
+   {
+    "name": "Smoke",
+    "desc": "Khói alpha tan chậm"
+   }
+  ],
+  "unity": {
+   "prefab": null
+  },
+  "review": {
+   "entries": []
+  },
+  "hasThumb": true,
+  "mtime": 1797849345024.0066
+ }
+]

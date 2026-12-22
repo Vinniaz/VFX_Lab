@@ -42,6 +42,11 @@ function listEffects() {
     .sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
 }
 
+// effects/index.json = the same list, for the static (GitHub Pages) build. Rewritten on start and after every change.
+function writeIndex() {
+  try { fs.writeFileSync(path.join(FX, 'index.json'), JSON.stringify(listEffects(), null, 1) + '\n'); } catch (e) { console.error('index.json:', e.message); }
+}
+
 function body(req, limit = 40e6) {
   return new Promise((res, rej) => {
     const chunks = []; let n = 0;
@@ -84,6 +89,7 @@ async function api(req, res, url) {
     if (kind === 'approve' && b.name) meta.name = String(b.name).slice(0, 200);
     meta.updated = today();
     writeJson(metaPath, meta);
+    writeIndex();
     return send(res, 200, { ok: true, status: review.status });
   }
 
@@ -93,6 +99,7 @@ async function api(req, res, url) {
     fs.mkdirSync(trash, { recursive: true });
     const dest = path.join(trash, `${id}_${new Date().toISOString().replace(/[:.]/g, '-')}`);
     fs.renameSync(dir, dest);
+    writeIndex();
     return send(res, 200, { ok: true, path: dest });
   }
 
@@ -101,6 +108,7 @@ async function api(req, res, url) {
     const meta = readJson(metaPath, {});
     for (const k of ['look', 'camera', 'thumbTime']) if (k in b) meta[k] = b[k];
     writeJson(metaPath, meta);
+    writeIndex();
     return send(res, 200, { ok: true });
   }
 
@@ -111,6 +119,7 @@ async function api(req, res, url) {
     const out = name === 'thumb.png' ? path.join(dir, name) : path.join(dir, 'captures', name);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, Buffer.from(data, 'base64'));
+    if (name === 'thumb.png') writeIndex();
     return send(res, 200, { ok: true, path: out });
   }
   return send(res, 404, { error: 'not found' });
@@ -142,4 +151,7 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     serveStatic(req, res, url);
   } catch (e) { send(res, 500, { error: String(e.message || e) }); }
-}).listen(PORT, '127.0.0.1', () => console.log(`VfxLab: http://127.0.0.1:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => { writeIndex(); console.log(`VfxLab: http://127.0.0.1:${PORT}`); });
+
+// also: node server.mjs --index  -> only rewrite effects/index.json and exit
+if (process.argv.includes('--index')) { writeIndex(); process.exit(0); }

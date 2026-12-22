@@ -115,3 +115,6 @@ textarea { min-height: 120px; resize: vertical; }
 .card .th .del { position: absolute; left: 8px; top: 6px; background: #000a; border: 1px solid var(--line); border-radius: 7px; padding: 2px 6px; font-size: 13px; opacity: 0; transition: opacity .15s; }
 .card:hover .th .del { opacity: 1; }
 .card .th .del:hover { background: #e5534b; }
+
+/* GitHub Pages (static, view only): hide actions that need the local server */
+.static [data-tab="review"], .static .card .th .del, .static #btnShot, .static #lkSave, .static #caSave, .static #iSheet, .static #iThumb { display: none !important; }
